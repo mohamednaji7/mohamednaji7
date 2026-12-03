@@ -4,15 +4,20 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node main.js"
+    "start": "node dist/heifer.js",
+    "build": "vite build"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "devDependencies": {
     "@babel/cli": "^8.1.4",
     "@babel/core": "^8.1.4",
-    "@babel/preset-env": "^8.1.4"
+    "@babel/preset-env": "^8.1.4",
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "cowsay": "^1.6.0"
   }
 }
