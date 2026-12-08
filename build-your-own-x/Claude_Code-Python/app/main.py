@@ -18,7 +18,7 @@ TOOLS = [
         "function": {
             "name": "ReadFile",
             'description': 'Read and return the content of a file',
-            'paramteres': {
+            'parameters': {
                 'type': 'object',
                 'properties': {
                     'file_path': {
