@@ -19,6 +19,10 @@ def read_file(file_path):
     with open(file_path) as f:
         content = f.read()
         return content
+def write_file(file_path, content):
+    with open(file_path, 'w') as f:
+        f.write(content)
+    return f"Wrote {len(content)} characters to {file_path}"
 
 TOOLS = [
     {
@@ -38,15 +42,32 @@ TOOLS = [
             }
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "write_file",
+            "description": "Write content to a file",
+            "parameters": {
+            "type": "object",
+            "required": ["file_path", "content"],
+            "properties": {
+                "file_path": {
+                "type": "string",
+                "description": "The path of the file to write to"
+                },
+                "content": {
+                "type": "string",
+                "description": "The content to write to the file"
+                }
+            }
+            }
+        }
+    }
 ]
 tool_call_functinos = {
-    'read_file': read_file
+    'read_file': read_file,
+    'write_file': write_file,
 }
-
-fn_tools_by_name = {}
-for tool in TOOLS:
-    if tool['type'] == 'function': 
-        fn_tools_by_name[tool['function']['name']] = tool
 
 def main():
     p = argparse.ArgumentParser()
@@ -58,7 +79,14 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    agent_tools = [fn_tools_by_name['read_file']]
+    agent_tools = TOOLS
+
+
+    agent_tools_by_name = {}
+    for tool in agent_tools:
+        if tool['type'] == 'function': 
+            agent_tools_by_name[tool['function']['name']] = tool
+
     messages = [{"role": "user", "content": args.p}]
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -94,12 +122,14 @@ def main():
                 name=tool_call.function.name
                 fn_args = json.loads(tool_call.function.arguments)
                 logger.debug(f'{name}: {fn_args}')
-                if name in fn_tools_by_name:
+                if name in agent_tools_by_name:
+                    if name not in tool_call_functinos:
+                        raise NotImplemented("Tool not Implemented")
                     # print()
                     result = tool_call_functinos[name](**fn_args)
                     messages.append({
                         'role': "tool",
-                        'content': result,
+                        'content': result or "",
                         'tool_call_id': tool_call.id,
                     })
                 else:

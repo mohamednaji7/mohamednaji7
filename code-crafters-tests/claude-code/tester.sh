@@ -35,8 +35,8 @@ cd $STAGE
 # $CHLNGE_DIR/your_program.sh -p "Use README.md to determine the chemical expiry period in months. Number only."
 $CHLNGE_DIR/your_program.sh -p "$PROMPT"
 
-echo 
-echo "cleaning..."
-cd $SCRIPT_DIR
-rm -rf $STAGE/
+# echo 
+# echo "cleaning..."
+# cd $SCRIPT_DIR
+# rm -rf $STAGE/
 
