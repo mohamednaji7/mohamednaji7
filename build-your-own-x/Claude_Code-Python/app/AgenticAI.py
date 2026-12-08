@@ -1,3 +1,4 @@
+import subprocess
 
 def read_file(file_path):
     with open(file_path) as f:
@@ -8,6 +9,13 @@ def write_file(file_path, content):
         f.write(content)
     return f"Wrote {len(content)} characters to {file_path}"
 
+def bash(command):
+    res = subprocess.run(command.split(), capture_output=True, text=True)
+    if res.returncode==0:
+        return res.stdout
+    else:
+        return res.stderr
+    
 TOOLS = [
     {
         "type": "function",
@@ -46,9 +54,28 @@ TOOLS = [
             }
             }
         }
+    },
+    {
+        'type': 'function',
+        'function': {
+            'name': 'bash',
+            'description': 'Execute a shell command',
+            'parameters': {
+                'type': 'object',
+                'required': ['command'],
+                'properties': {
+                    'command':{
+                        'description': 'The command to execute',
+                        'type': 'string'
+                    }
+
+                }
+            }
+        }
     }
 ]
 tool_call_functions = {
     'read_file': read_file,
     'write_file': write_file,
+    'bash': bash,
 }

@@ -42,6 +42,7 @@ def main():
     logger.debug(f"BASE_URL: {BASE_URL}")
     logger.debug(f"API_KEY: {API_KEY[:5]}")
     logger.debug(f"MODEL: {MODEL}")
+    logger.debug(f"agent_tools_by_name: {list(agent_tools_by_name.keys())}")
 
     while True:
         chat = client.chat.completions.create(
