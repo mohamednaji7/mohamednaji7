@@ -1,0 +1,5 @@
+id  name           is_admin
+--  -------------  --------
+1   Lane Holland   0       
+2   Allan Rae      1       
+2   Sally Wagoner  1       

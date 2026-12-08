@@ -1,0 +1,5 @@
+id  recipient_id  sender_id  note                        amount  transaction_type  was_successful
+--  ------------  ---------  --------------------------  ------  ----------------  --------------
+1   14            26         Testing transaction!        10.5                                    
+2                 4                                                                              
+    5                        Oil change, full synthetic  140.22                                  

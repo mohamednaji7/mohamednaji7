@@ -1,1 +1,1 @@
-SELECT count(id) from users;
+SELECT count(*) from users;

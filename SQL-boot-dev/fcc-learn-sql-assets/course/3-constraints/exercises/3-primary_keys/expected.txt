@@ -1,0 +1,4 @@
+id  name    age  username    password          is_admin
+--  ------  ---  ----------  ----------------  --------
+0   Rudolf  33   rudolf1234  thisisnotsecure   0       
+1   Jerry   25   jerrysmith  mypasswordis1234  1       

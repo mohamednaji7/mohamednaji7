@@ -1,0 +1,9 @@
+cid  name          type     notnull  dflt_value  pk
+---  ------------  -------  -------  ----------  --
+0    id            INTEGER  0                    1 
+1    name          TEXT     1                    0 
+2    age           INTEGER  1                    0 
+3    country_code  TEXT     1                    0 
+4    username      TEXT     0                    0 
+5    password      TEXT     1                    0 
+6    is_admin      BOOLEAN  0                    0 

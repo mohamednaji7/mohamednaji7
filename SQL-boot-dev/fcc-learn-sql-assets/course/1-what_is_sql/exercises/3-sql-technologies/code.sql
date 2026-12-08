@@ -1,0 +1,1 @@
+select id, name, is_admin from users;

@@ -1,0 +1,4 @@
+id  name   age  country_code  username  password  is_admin
+--  -----  ---  ------------  --------  --------  --------
+0   Jerry       US                                        
+1   Amit        IN                                        

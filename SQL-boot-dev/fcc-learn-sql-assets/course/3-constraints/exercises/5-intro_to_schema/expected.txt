@@ -1,0 +1,8 @@
+cid  name          type     notnull  dflt_value  pk
+---  ------------  -------  -------  ----------  --
+0    id            INTEGER  0                    1 
+1    sender_id     INTEGER  0                    0 
+2    recipient_id  INTEGER  0                    0 
+3    memo          TEXT     1                    0 
+4    amount        INTEGER  1                    0 
+5    balance       INTEGER  1                    0 
