@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 from openai import OpenAI
 
@@ -12,11 +13,16 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 # CodeCrafters sets OPENROUTER_MODEL to anthropic/claude-haiku-4.5 when it runs your tests. Locally, you can set it to any model.
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
+def read_file(file_path):
+    with open(file_path) as f:
+        content = f.read()
+        print(content)
+
 TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "ReadFile",
+            "name": "read_file",
             'description': 'Read and return the content of a file',
             'parameters': {
                 'type': 'object',
@@ -28,9 +34,12 @@ TOOLS = [
                 },
                 'required': ['file_path']
             }
-        }
+        },
     },
 ]
+tool_call_functinos = {
+    'read_file': read_file
+}
 
 fn_tools_by_name = {}
 for tool in TOOLS:
@@ -50,7 +59,7 @@ def main():
     chat = client.chat.completions.create(
         model=MODEL,
         messages=[{"role": "user", "content": args.p}],
-        tools=[fn_tools_by_name['ReadFile']]
+        tools=[fn_tools_by_name['read_file']]
     )
 
     if not chat.choices or len(chat.choices) == 0:
@@ -60,8 +69,18 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
-
+    tool_calls = chat.choices[0].message.tool_calls
+    if not tool_calls:
+        print(chat.choices[0].message.content)
+    else:
+        for tool_call in tool_calls:
+            name=tool_call.function.name
+            # print(name)
+            if name in fn_tools_by_name:
+                fn_args = json.loads(tool_call.function.arguments)
+                # print(fn_args)
+                tool_call_functinos[name](**fn_args)
+                
 
 if __name__ == "__main__":
     main()
