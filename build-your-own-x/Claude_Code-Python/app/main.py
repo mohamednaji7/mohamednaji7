@@ -5,6 +5,7 @@ import json
 
 from openai import OpenAI
 from .utils import Logger 
+from .AgenticAI import TOOLS, tool_call_functions
 
 logger = Logger()
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
@@ -15,59 +16,6 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 # CodeCrafters sets OPENROUTER_MODEL to anthropic/claude-haiku-4.5 when it runs your tests. Locally, you can set it to any model.
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
-def read_file(file_path):
-    with open(file_path) as f:
-        content = f.read()
-        return content
-def write_file(file_path, content):
-    with open(file_path, 'w') as f:
-        f.write(content)
-    return f"Wrote {len(content)} characters to {file_path}"
-
-TOOLS = [
-    {
-        "type": "function",
-        "function": {
-            "name": "read_file",
-            'description': 'Read and return the content of a file',
-            'parameters': {
-                'type': 'object',
-                'properties': {
-                    'file_path': {
-                        'type': 'string',
-                        'description': "the path of the file to read"                        
-                    }
-                },
-                'required': ['file_path']
-            }
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "write_file",
-            "description": "Write content to a file",
-            "parameters": {
-            "type": "object",
-            "required": ["file_path", "content"],
-            "properties": {
-                "file_path": {
-                "type": "string",
-                "description": "The path of the file to write to"
-                },
-                "content": {
-                "type": "string",
-                "description": "The content to write to the file"
-                }
-            }
-            }
-        }
-    }
-]
-tool_call_functinos = {
-    'read_file': read_file,
-    'write_file': write_file,
-}
 
 def main():
     p = argparse.ArgumentParser()
@@ -123,10 +71,10 @@ def main():
                 fn_args = json.loads(tool_call.function.arguments)
                 logger.debug(f'{name}: {fn_args}')
                 if name in agent_tools_by_name:
-                    if name not in tool_call_functinos:
+                    if name not in tool_call_functions:
                         raise NotImplemented("Tool not Implemented")
                     # print()
-                    result = tool_call_functinos[name](**fn_args)
+                    result = tool_call_functions[name](**fn_args)
                     messages.append({
                         'role': "tool",
                         'content': result or "",
