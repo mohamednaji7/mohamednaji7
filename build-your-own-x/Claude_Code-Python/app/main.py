@@ -2,6 +2,8 @@ import argparse
 import os
 import sys
 import json
+from pathlib import Path
+import frontmatter
 
 from openai import OpenAI
 from .utils import Logger 
@@ -26,29 +28,63 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+    prompt = args.p
 
-    agent_tools = TOOLS
+    # skills 
+    agent_skills = {}
+    skills_path = Path(".claude/skills")
+    for p in skills_path.glob("*/SKILL.md"):
+        skill = frontmatter.load(p)
+        agent_skills[skill['name']] = skill
 
+    skills_msg = 'You have access to the following skills:\n\n'
+    for skill in agent_skills.values():
+        skills_msg += f'- {skill["name"]}: {skill["description"]}\n'
 
-    agent_tools_by_name = {}
-    for tool in agent_tools:
+    # tools 
+
+    agent_tools = {}
+    for tool in TOOLS:
         if tool['type'] == 'function': 
-            agent_tools_by_name[tool['function']['name']] = tool
+            agent_tools[tool['function']['name']] = tool
 
-    messages = [{"role": "user", "content": args.p}]
+    # initial history
+    user_content = prompt.strip()
+    for name, skill in agent_skills.items():
+        if user_content.startswith(f"/{name}"):
+            user_content = user_content.replace(f"/{name}", skill.content)
+            break
+
+    messages = []
+    system_msg = skills_msg
+    messages.append({"role": "system", "content": system_msg})
+    messages.append({"role": "user", "content": user_content})
+        
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     logger.debug("Logs from your program will appear here!")
     logger.debug(f"BASE_URL: {BASE_URL}")
     logger.debug(f"API_KEY: {API_KEY[:5]}")
     logger.debug(f"MODEL: {MODEL}")
-    logger.debug(f"agent_tools_by_name: {list(agent_tools_by_name.keys())}")
+
+    logger.debug( "="* 70 )
+    logger.debug(f'Agent starting...')
+    logger.debug(f"agent_tools: {list(agent_tools.keys())}")
+    logger.debug(f"agent_skills: {list(agent_skills.keys())}")
+
+    logger.debug(f'system_msg: {system_msg}')
+    logger.debug(f'prompt: {prompt}')
+    logger.debug(f'user_content: {user_content}')
+    # logger.debug('messages')
+    # logger.debug(messages)
+    logger.debug( "-"* 70 )
+
 
     while True:
         chat = client.chat.completions.create(
             model=MODEL,
             messages=messages,
-            tools=agent_tools
+            tools=list(agent_tools.values())
         )
 
         if not chat.choices or len(chat.choices) == 0:
@@ -71,11 +107,16 @@ def main():
                 name=tool_call.function.name
                 fn_args = json.loads(tool_call.function.arguments)
                 logger.debug(f'{name}: {fn_args}')
-                if name in agent_tools_by_name:
+                if name in agent_tools:
                     if name not in tool_call_functions:
                         raise NotImplemented("Tool not Implemented")
                     # print()
-                    result = tool_call_functions[name](**fn_args)
+                    try: 
+                        result = tool_call_functions[name](**fn_args)
+                    except Exception as e:
+                        result = str(e)
+                        logger.debug(result)
+
                     messages.append({
                         'role': "tool",
                         'content': result or "",
@@ -83,7 +124,7 @@ def main():
                     })
                 else:
                     raise RuntimeError("Unknown tool")
-        
+    logger.debug('End of agent loop')
 
                 
 

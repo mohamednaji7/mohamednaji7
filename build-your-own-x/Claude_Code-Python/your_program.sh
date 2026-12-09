@@ -15,6 +15,7 @@ set -e # Exit early if any commands fail
 SCRIPT_DIR="$(dirname "$0")"
 PYTHONPATH="$SCRIPT_DIR" exec uv run \
   --project "$SCRIPT_DIR" \
+  --with-requirements "$SCRIPT_DIR/requirements.txt" \
   --quiet \
   python -P -m app.main \
   "$@"

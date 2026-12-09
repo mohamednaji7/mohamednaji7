@@ -20,7 +20,7 @@ echo "SCRIPT_DIR: $SCRIPT_DIR"
 echo "CHLNGE_DIR: $CHLNGE_DIR"
 echo "PROMPT: $PROMPT"
 
-echo 
+echo ======================================================================
 echo "Prepare test space..."
 
 mkdir -p $STAGE
@@ -29,7 +29,7 @@ rm -rf $STAGE/*
 chmod +x ./$STAGE.sh
 ./$STAGE.sh
 
-echo 
+echo ======================================================================
 echo "Running tests..."
 cd $STAGE
 # $CHLNGE_DIR/your_program.sh -p "Use README.md to determine the chemical expiry period in months. Number only."
