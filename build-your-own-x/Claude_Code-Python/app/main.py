@@ -50,8 +50,8 @@ def main():
             agent_tools[tool['function']['name']] = tool
 
     # user content
-    user_content = ""
     prompt = prompt.strip()
+    user_content = prompt
     for name, skill in agent_skills.items():
         if prompt.startswith(f"/{name}"):
             prompt_lines = prompt.split("\n")
@@ -60,21 +60,17 @@ def main():
             skill_parts = skill_line.split()
             # skill_name = skill_parts[0]
             skill_args = skill_parts[1: ]
-            user_content += skill.content
-            logger.debug('-000000000')
-            logger.debug(user_content)
-            logger.debug(skill_args)
+            user_content = skill.content
             if skill_args:
                 for i, arg in enumerate(skill_args):
                     user_content = user_content.replace(f"${i}", arg)
                     user_content = user_content.replace(f"$ARGUMENTS[{i}]", arg)
                 user_content = user_content.replace("$ARGUMENTS", " ".join(skill_args))
-            logger.debug(user_content)
-
             user_content = re.sub(r'\$\d+', '', user_content)
             user_content = re.sub(r'\$ARGUMENTS\[\d+\]', '', user_content)
             user_content = user_content.replace("$ARGUMENTS", "")
-
+            user_content += "\n"
+            user_content += prompt_body
             break
 
     # initial history
