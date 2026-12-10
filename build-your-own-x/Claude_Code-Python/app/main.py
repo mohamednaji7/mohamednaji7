@@ -74,8 +74,7 @@ def main():
             else:
                 args_idx = i 
                 break
-        logger.debug("user_content before args")
-        logger.debug(user_content)
+
         # either there an arguments or not
         # args_idx is not 0, could be -1 (edge case), or -1 if no args at all 
         if args_idx > 0:
@@ -157,7 +156,8 @@ def main():
                         result = tool_call_functions[name](**fn_args)
                     except Exception as e:
                         result = str(e)
-                        logger.debug(result)
+                    logger.debug("function call result: ")
+                    logger.debug(result)
 
                     messages.append({
                         'role': "tool",

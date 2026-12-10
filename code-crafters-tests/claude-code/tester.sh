@@ -32,6 +32,8 @@ chmod +x ./$STAGE.sh
 echo ======================================================================
 echo "Running tests..."
 cd $STAGE
+pwd
+find .
 # $CHLNGE_DIR/your_program.sh -p "Use README.md to determine the chemical expiry period in months. Number only."
 $CHLNGE_DIR/your_program.sh -p "$PROMPT"
 
