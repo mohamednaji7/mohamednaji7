@@ -4,6 +4,7 @@ import sys
 import json
 from pathlib import Path
 import frontmatter
+import re
 
 from openai import OpenAI
 from .utils import Logger 
@@ -48,13 +49,35 @@ def main():
         if tool['type'] == 'function': 
             agent_tools[tool['function']['name']] = tool
 
-    # initial history
-    user_content = prompt.strip()
+    # user content
+    user_content = ""
+    prompt = prompt.strip()
     for name, skill in agent_skills.items():
-        if user_content.startswith(f"/{name}"):
-            user_content = user_content.replace(f"/{name}", skill.content)
+        if prompt.startswith(f"/{name}"):
+            prompt_lines = prompt.split("\n")
+            prompt_body = "\n".join(prompt_lines[1:]) if len(prompt_lines) > 1 else ""
+            skill_line = prompt_lines[0]
+            skill_parts = skill_line.split()
+            # skill_name = skill_parts[0]
+            skill_args = skill_parts[1: ]
+            user_content += skill.content
+            logger.debug('-000000000')
+            logger.debug(user_content)
+            logger.debug(skill_args)
+            if skill_args:
+                for i, arg in enumerate(skill_args):
+                    user_content = user_content.replace(f"${i}", arg)
+                    user_content = user_content.replace(f"$ARGUMENTS[{i}]", arg)
+                user_content = user_content.replace("$ARGUMENTS", " ".join(skill_args))
+            logger.debug(user_content)
+
+            user_content = re.sub(r'\$\d+', '', user_content)
+            user_content = re.sub(r'\$ARGUMENTS\[\d+\]', '', user_content)
+            user_content = user_content.replace("$ARGUMENTS", "")
+
             break
 
+    # initial history
     messages = []
     system_msg = skills_msg
     messages.append({"role": "system", "content": system_msg})
