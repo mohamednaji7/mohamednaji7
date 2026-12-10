@@ -29,7 +29,6 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set. CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`. To run your program directly, set it to your own OpenRouter key.")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-    prompt = args.p
 
     # skills 
     agent_skills = {}
@@ -50,28 +49,52 @@ def main():
             agent_tools[tool['function']['name']] = tool
 
     # user content
-    prompt = prompt.strip()
+    prompt = args.p.strip()
     user_content = prompt
-    for name, skill in agent_skills.items():
-        if prompt.startswith(f"/{name}"):
-            prompt_lines = prompt.split("\n")
-            prompt_body = "\n".join(prompt_lines[1:]) if len(prompt_lines) > 1 else ""
-            skill_line = prompt_lines[0]
-            skill_parts = skill_line.split()
-            # skill_name = skill_parts[0]
-            skill_args = skill_parts[1: ]
-            user_content = skill.content
-            if skill_args:
-                for i, arg in enumerate(skill_args):
-                    user_content = user_content.replace(f"${i}", arg)
-                    user_content = user_content.replace(f"$ARGUMENTS[{i}]", arg)
-                user_content = user_content.replace("$ARGUMENTS", " ".join(skill_args))
-            user_content = re.sub(r'\$\d+', '', user_content)
-            user_content = re.sub(r'\$ARGUMENTS\[\d+\]', '', user_content)
-            user_content = user_content.replace("$ARGUMENTS", "")
-            user_content += "\n"
-            user_content += prompt_body
-            break
+
+    # skills disclosure
+    # skill line must starts with /
+    #  an edge case if the first /{sn} is not in the skills 
+    if prompt.startswith("/"):
+        user_content = ""
+        prompt_lines = prompt.split("\n")
+        skill_line = prompt_lines[0]
+        skill_parts = skill_line.split()
+        args_idx = -1
+        for i, part in enumerate(skill_parts) :
+            if part.startswith("/"):
+                sn = part[1: ]
+                if sn in agent_skills:
+                    skill = agent_skills[sn]
+                    user_content += skill.content
+                    user_content += "\n"
+                else:
+                    args_idx = i
+                    break
+            else:
+                args_idx = i 
+                break
+        logger.debug("user_content before args")
+        logger.debug(user_content)
+        # either there an arguments or not
+        # args_idx is not 0, could be -1 (edge case), or -1 if no args at all 
+        if args_idx > 0:
+            skill_args = skill_parts[args_idx: ]
+            for i, arg in enumerate(skill_args):
+                user_content = user_content.replace(f"${i}", arg)
+                user_content = user_content.replace(f"$ARGUMENTS[{i}]", arg)
+            user_content = user_content.replace("$ARGUMENTS", " ".join(skill_args))
+
+        # replace other args with empty string (None)
+        user_content = re.sub(r'\$\d+', '', user_content)
+        user_content = re.sub(r'\$ARGUMENTS\[\d+\]', '', user_content)
+        user_content = user_content.replace("$ARGUMENTS", "")
+
+
+        # concatenate the prompt body
+        prompt_body = "\n".join(prompt_lines[1:]) if len(prompt_lines) > 1 else ""
+        user_content += "\n"
+        user_content += prompt_body
 
     # initial history
     messages = []
