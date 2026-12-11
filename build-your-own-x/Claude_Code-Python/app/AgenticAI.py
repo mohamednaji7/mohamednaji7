@@ -1,4 +1,7 @@
 import subprocess
+import re
+from pathlib import Path 
+import frontmatter 
 
 def read_file(file_path):
     with open(file_path) as f:
@@ -19,7 +22,30 @@ def bash(command):
     if stderr:
         output += f"\nstderr:\n{stderr}"
     return output
-    
+
+
+def skills_content_population(content, skill_args=None):
+    if skill_args:
+        for i, arg in enumerate(skill_args):
+            content = content.replace(f"${i}", arg)
+            content = content.replace(f"$ARGUMENTS[{i}]", arg)
+        content = content.replace("$ARGUMENTS", " ".join(skill_args))
+
+    # replace other args with empty string (None)
+    content = re.sub(r'\$\d+', '', content)
+    content = re.sub(r'\$ARGUMENTS\[\d+\]', '', content)
+    content = content.replace("$ARGUMENTS", "")
+    return content
+
+def load_skill(name: str, args: str = None):
+    # skill
+    skill_path = Path(f".claude/skills/{name}/SKILL.md")
+    skill = frontmatter.load(skill_path)
+    if args:
+        args = args.split()
+    return skills_content_population(skill.content, args)
+
+
 TOOLS = [
     {
         "type": "function",
@@ -76,10 +102,73 @@ TOOLS = [
                 }
             }
         }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "load_skill",
+            "description": "Load a skill's instructions into the conversation",
+            "parameters": {
+                "type": "object",
+                "required": ["name"],
+                "properties": {
+                    "name": { "type": "string", "description": "The name of the skill to use" },
+                    "args": { "type": "string", "description": "Optional arguments for the skill" }
+                }
+            }
+        }
     }
+
 ]
+
+def skills_disclosure(prompt, agent_skills):
+    # skills disclosure
+    # skill line must starts with /
+    #  an edge case if the first /{sn} is not in the skills 
+    user_content = ""
+    prompt_lines = prompt.split("\n")
+    skill_line = prompt_lines[0]
+    skill_parts = skill_line.split()
+    args_idx = -1
+    for i, part in enumerate(skill_parts) :
+        if part.startswith("/"):
+            sn = part[1: ]
+            if sn in agent_skills:
+                skill = agent_skills[sn]
+                skill_dir = f".claude/skills/{sn}"
+                user_content += f"""Skill: {sn}
+Base directory for this skill: {skill_dir}
+Your tools run from the project root, so prefix every relative path in this skill with the base directory.
+For example, `scripts/foo.sh` becomes `{skill_dir}/scripts/foo.sh`.
+
+{skill.content}
+"""
+            else:
+                args_idx = i
+                break
+        else:
+            args_idx = i 
+            break
+
+    # either there an arguments or not
+    # args_idx is not 0, could be -1 (edge case), or -1 if no args at all 
+    skill_args = None
+    if args_idx > 0:
+        skill_args = skill_parts[args_idx: ]
+    user_content = skills_content_population(user_content, skill_args)
+
+
+    # concatenate the prompt body
+    prompt_body = "\n".join(prompt_lines[1:]) if len(prompt_lines) > 1 else ""
+    user_content += "\n"
+    user_content += prompt_body
+
+    return user_content
+
+
 tool_call_functions = {
     'read_file': read_file,
     'write_file': write_file,
     'bash': bash,
+    'load_skill': load_skill,
 }

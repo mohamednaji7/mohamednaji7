@@ -4,11 +4,10 @@ import sys
 import json
 from pathlib import Path
 import frontmatter
-import re
 
 from openai import OpenAI
 from .utils import Logger 
-from .AgenticAI import TOOLS, tool_call_functions
+from .AgenticAI import TOOLS, tool_call_functions, skills_disclosure
 
 logger = Logger()
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
@@ -40,6 +39,7 @@ def main():
     skills_msg = 'You have access to the following skills:\n\n'
     for skill in agent_skills.values():
         skills_msg += f'- {skill["name"]}: {skill["description"]}\n'
+    skills_msg += "\nIf a skill matches the user's request, call the Skill tool with its name and follow the instructions it returns."
 
     # tools 
 
@@ -51,55 +51,8 @@ def main():
     # user content
     prompt = args.p.strip()
     user_content = prompt
-
-    # skills disclosure
-    # skill line must starts with /
-    #  an edge case if the first /{sn} is not in the skills 
     if prompt.startswith("/"):
-        user_content = ""
-        prompt_lines = prompt.split("\n")
-        skill_line = prompt_lines[0]
-        skill_parts = skill_line.split()
-        args_idx = -1
-        for i, part in enumerate(skill_parts) :
-            if part.startswith("/"):
-                sn = part[1: ]
-                if sn in agent_skills:
-                    skill = agent_skills[sn]
-                    skill_dir = f".claude/skills/{sn}"
-                    user_content += f"""Skill: {sn}
-Base directory for this skill: {skill_dir}
-Your tools run from the project root, so prefix every relative path in this skill with the base directory.
-For example, `scripts/foo.sh` becomes `{skill_dir}/scripts/foo.sh`.
-
-{skill.content}
-"""
-                else:
-                    args_idx = i
-                    break
-            else:
-                args_idx = i 
-                break
-
-        # either there an arguments or not
-        # args_idx is not 0, could be -1 (edge case), or -1 if no args at all 
-        if args_idx > 0:
-            skill_args = skill_parts[args_idx: ]
-            for i, arg in enumerate(skill_args):
-                user_content = user_content.replace(f"${i}", arg)
-                user_content = user_content.replace(f"$ARGUMENTS[{i}]", arg)
-            user_content = user_content.replace("$ARGUMENTS", " ".join(skill_args))
-
-        # replace other args with empty string (None)
-        user_content = re.sub(r'\$\d+', '', user_content)
-        user_content = re.sub(r'\$ARGUMENTS\[\d+\]', '', user_content)
-        user_content = user_content.replace("$ARGUMENTS", "")
-
-
-        # concatenate the prompt body
-        prompt_body = "\n".join(prompt_lines[1:]) if len(prompt_lines) > 1 else ""
-        user_content += "\n"
-        user_content += prompt_body
+        user_content = skills_disclosure(prompt, agent_skills)
 
     # initial history
     messages = []
@@ -146,6 +99,7 @@ For example, `scripts/foo.sh` becomes `{skill_dir}/scripts/foo.sh`.
             'tool_calls': tool_calls
         })
         if not tool_calls:
+            logger.debug("Agent response:")
             print(message.content)
             break
         else:
@@ -157,7 +111,7 @@ For example, `scripts/foo.sh` becomes `{skill_dir}/scripts/foo.sh`.
                 if name in agent_tools:
                     if name not in tool_call_functions:
                         raise NotImplemented("Tool not Implemented")
-                    # print()
+                    # print()                        
                     try: 
                         result = tool_call_functions[name](**fn_args)
                     except Exception as e:
