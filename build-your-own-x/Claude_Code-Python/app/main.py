@@ -18,6 +18,56 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 # CodeCrafters sets OPENROUTER_MODEL to anthropic/claude-haiku-4.5 when it runs your tests. Locally, you can set it to any model.
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
+def agent_loop(agent_type, client, messages, agent_tools):
+    logger.debug(f"{agent_type} tools: {list(agent_tools.keys())}")
+    logger.debug(f"{agent_type} starting: " +  "-"* 40)
+
+    while True:
+        chat = client.chat.completions.create(
+            model=MODEL,
+            messages=messages,
+            tools=list(agent_tools.values())
+        )
+
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
+
+
+        message = chat.choices[0].message
+        tool_calls = chat.choices[0].message.tool_calls
+        messages.append({
+            "role": 'assistant',
+            'content': message.content,
+            'tool_calls': tool_calls
+        })
+        if not tool_calls:
+            logger.debug(f"{agent_type} response: {message.content}")
+            return message.content
+        
+        else:
+            logger.debug(f"number of tool_calls: {len(tool_calls)}")
+            for tool_call in tool_calls:
+                name=tool_call.function.name
+                fn_args = json.loads(tool_call.function.arguments)
+                logger.debug(f'{name}: {fn_args}')
+                if name in agent_tools:
+                    if name not in tool_call_functions:
+                        raise NotImplemented("Tool not Implemented")
+                    # print()                        
+                    try: 
+                        result = tool_call_functions[name](**fn_args)
+                    except Exception as e:
+                        result = str(e)
+                    logger.debug("function call result: ")
+                    logger.debug(result)
+
+                    messages.append({
+                        'role': "tool",
+                        'content': result or "",
+                        'tool_call_id': tool_call.id,
+                    })
+                else:
+                    raise RuntimeError("Unknown tool")
 
 def main():
     p = argparse.ArgumentParser()
@@ -68,66 +118,15 @@ def main():
     logger.debug(f"MODEL: {MODEL}")
 
     logger.debug( "="* 70 )
-    logger.debug(f'Agent starting...')
-    logger.debug(f"agent_tools: {list(agent_tools.keys())}")
     logger.debug(f"agent_skills: {list(agent_skills.keys())}")
 
     logger.debug(f'system_msg: {system_msg}')
     logger.debug(f'prompt: {prompt}')
     logger.debug(f'user_content: {user_content}')
-    # logger.debug('messages')
-    # logger.debug(messages)
-    logger.debug( "-"* 70 )
 
-
-    while True:
-        chat = client.chat.completions.create(
-            model=MODEL,
-            messages=messages,
-            tools=list(agent_tools.values())
-        )
-
-        if not chat.choices or len(chat.choices) == 0:
-            raise RuntimeError("no choices in response")
-
-
-        message = chat.choices[0].message
-        tool_calls = chat.choices[0].message.tool_calls
-        messages.append({
-            "role": 'assistant',
-            'content': message.content,
-            'tool_calls': tool_calls
-        })
-        if not tool_calls:
-            logger.debug("Agent response:")
-            print(message.content)
-            break
-        else:
-            logger.debug(f"number of tool_calls: {len(tool_calls)}")
-            for tool_call in tool_calls:
-                name=tool_call.function.name
-                fn_args = json.loads(tool_call.function.arguments)
-                logger.debug(f'{name}: {fn_args}')
-                if name in agent_tools:
-                    if name not in tool_call_functions:
-                        raise NotImplemented("Tool not Implemented")
-                    # print()                        
-                    try: 
-                        result = tool_call_functions[name](**fn_args)
-                    except Exception as e:
-                        result = str(e)
-                    logger.debug("function call result: ")
-                    logger.debug(result)
-
-                    messages.append({
-                        'role': "tool",
-                        'content': result or "",
-                        'tool_call_id': tool_call.id,
-                    })
-                else:
-                    raise RuntimeError("Unknown tool")
-    logger.debug('End of agent loop')
-
+    response = agent_loop("Agent", client, messages, agent_tools)
+    print(response)
+    logger.debug("end of agent loop!")
                 
 
 if __name__ == "__main__":
