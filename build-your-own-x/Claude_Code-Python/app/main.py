@@ -60,7 +60,12 @@ def agent_loop(agent_type, client, messages, agent_tools):
                     skill_path = Path(f".claude/skills/{skill_name}/SKILL.md")
                     skill = frontmatter.load(skill_path)
                     content = skills_content_population(skill.content, args)
-                    result = content
+
+                    if skill.get('context') == 'fork':
+                        sub_messages = [{"role": 'user', 'content': content}]
+                        result = agent_loop('Sub-agent', client, sub_messages, agent_tools)        
+                    else:
+                        result = content
 
                 elif tool_name in agent_tools:
                     if tool_name not in tool_call_functions:
