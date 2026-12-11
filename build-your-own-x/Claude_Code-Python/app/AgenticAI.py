@@ -37,13 +37,6 @@ def skills_content_population(content, skill_args=None):
     content = content.replace("$ARGUMENTS", "")
     return content
 
-def load_skill(name: str, args: str = None):
-    # skill
-    skill_path = Path(f".claude/skills/{name}/SKILL.md")
-    skill = frontmatter.load(skill_path)
-    if args:
-        args = args.split()
-    return skills_content_population(skill.content, args)
 
 
 TOOLS = [
@@ -106,7 +99,7 @@ TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "load_skill",
+            "name": "Skill",
             "description": "Load a skill's instructions into the conversation",
             "parameters": {
                 "type": "object",
@@ -170,5 +163,4 @@ tool_call_functions = {
     'read_file': read_file,
     'write_file': write_file,
     'bash': bash,
-    'load_skill': load_skill,
 }
