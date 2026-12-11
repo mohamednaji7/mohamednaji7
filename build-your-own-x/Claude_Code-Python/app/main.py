@@ -66,8 +66,14 @@ def main():
                 sn = part[1: ]
                 if sn in agent_skills:
                     skill = agent_skills[sn]
-                    user_content += skill.content
-                    user_content += "\n"
+                    skill_dir = f".claude/skills/{sn}"
+                    user_content += f"""Skill: {sn}
+Base directory for this skill: {skill_dir}
+Your tools run from the project root, so prefix every relative path in this skill with the base directory.
+For example, `scripts/foo.sh` becomes `{skill_dir}/scripts/foo.sh`.
+
+{skill.content}
+"""
                 else:
                     args_idx = i
                     break

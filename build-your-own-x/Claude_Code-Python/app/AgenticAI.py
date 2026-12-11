@@ -10,11 +10,15 @@ def write_file(file_path, content):
     return f"Wrote {len(content)} characters to {file_path}"
 
 def bash(command):
-    res = subprocess.run(command.split(), capture_output=True, text=True)
-    if res.returncode==0:
-        return res.stdout
-    else:
-        return res.stderr
+    res = subprocess.run(command, shell=True, capture_output=True, text=True)
+    stdout = res.stdout.strip()
+    stderr = res.stderr.strip()
+    output = f"Exit code: {res.returncode}"
+    if stdout:
+        output += f"\nstdout:\n{stdout}"
+    if stderr:
+        output += f"\nstderr:\n{stderr}"
+    return output
     
 TOOLS = [
     {
