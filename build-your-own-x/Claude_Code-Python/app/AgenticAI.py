@@ -119,7 +119,7 @@ TOOLS = [
     },
 
 ]
-if os.getenv('LSP_EXT')=='true':
+if os.getenv('LSP_EXT') != 'false': # default to true
     TOOLS.append({
         "type": "function",
         "function": {

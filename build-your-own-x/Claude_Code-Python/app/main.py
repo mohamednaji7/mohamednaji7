@@ -142,6 +142,8 @@ def main():
     logger.debug(f"API_KEY: {API_KEY[:5]}")
     logger.debug(f"MODEL: {MODEL}")
 
+    logger.debug(f"CODECRAFTERS_LSP_URL: {os.getenv('CODECRAFTERS_LSP_URL')}")
+
     logger.debug( "="* 70 )
     logger.debug(f"agent_skills: {list(agent_skills.keys())}")
 
@@ -149,7 +151,7 @@ def main():
     logger.debug(f'prompt: {prompt}')
     logger.debug(f'user_content: {user_content}')
 
-    if os.getenv('LSP_EXT')=='true':
+    if os.getenv('LSP_EXT') != 'false': # default to true
         lsp_client = LSPClient()
 
     response = agent_loop("Agent", client, messages, agent_tools)
