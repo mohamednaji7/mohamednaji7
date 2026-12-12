@@ -6,8 +6,10 @@ from pathlib import Path
 import frontmatter
 
 from openai import OpenAI
+
 from .utils import Logger 
 from .AgenticAI import TOOLS, tool_call_functions, skills_disclosure, skills_content_population
+from .lsp_client import LSPClient
 
 logger = Logger()
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
@@ -87,6 +89,9 @@ def agent_loop(agent_type, client, messages, agent_tools):
                     'content': result or "",
                     'tool_call_id': tool_call.id,
                 })
+
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -104,10 +109,12 @@ def main():
         skill = frontmatter.load(p)
         agent_skills[skill['name']] = skill
 
-    skills_msg = 'You have access to the following skills:\n\n'
-    for skill in agent_skills.values():
-        skills_msg += f'- {skill["name"]}: {skill["description"]}\n'
-    skills_msg += "\nIf a skill matches the user's request, call the Skill tool with its name and follow the instructions it returns."
+    skills_msg = ""
+    if agent_skills: 
+        skills_msg = 'You have access to the following skills:\n\n'
+        for skill in agent_skills.values():
+            skills_msg += f'- {skill["name"]}: {skill["description"]}\n'
+        skills_msg += "\nIf a skill matches the user's request, call the Skill tool with its name and follow the instructions it returns."
 
     # tools 
 
@@ -141,6 +148,9 @@ def main():
     logger.debug(f'system_msg: {system_msg}')
     logger.debug(f'prompt: {prompt}')
     logger.debug(f'user_content: {user_content}')
+
+    if os.getenv('LSP_EXT')=='true':
+        lsp_client = LSPClient()
 
     response = agent_loop("Agent", client, messages, agent_tools)
     print(response)

@@ -2,6 +2,7 @@ import subprocess
 import re
 from pathlib import Path 
 import frontmatter 
+import os 
 
 def read_file(file_path):
     with open(file_path) as f:
@@ -36,6 +37,11 @@ def skills_content_population(content, skill_args=None):
     content = re.sub(r'\$ARGUMENTS\[\d+\]', '', content)
     content = content.replace("$ARGUMENTS", "")
     return content
+
+
+
+def LSP(operation, filePath, line, character):
+    return "goToDefinition is not implemented yet"
 
 
 
@@ -110,9 +116,42 @@ TOOLS = [
                 }
             }
         }
-    }
+    },
 
 ]
+if os.getenv('LSP_EXT')=='true':
+    TOOLS.append({
+        "type": "function",
+        "function": {
+            "name": "LSP",
+            "description": "Returns the file, line, and character where a symbol is defined.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "operation": {
+                    "type": "string",
+                    "enum": ["goToDefinition"]
+                    },
+                    "filePath": {
+                    "type": "string",
+                    "description": "Absolute path, or a path relative to the agent's current working directory."
+                    },
+                    "line": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "1-based line number of the symbol."
+                    },
+                    "character": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "1-based character offset in UTF-16 code units (same as character count for ASCII)."
+                    }
+                },
+                "required": ["operation", "filePath", "line", "character"]
+            }
+        }
+    })
+
 
 def skills_disclosure(prompt, agent_skills):
     # skills disclosure
@@ -129,12 +168,17 @@ def skills_disclosure(prompt, agent_skills):
             if sn in agent_skills:
                 skill = agent_skills[sn]
                 skill_dir = f".claude/skills/{sn}"
-                user_content += f"""Skill: {sn}
-Base directory for this skill: {skill_dir}
-Your tools run from the project root, so prefix every relative path in this skill with the base directory.
-For example, `scripts/foo.sh` becomes `{skill_dir}/scripts/foo.sh`.
+#                 user_content += f"""Skill: {sn}
+# Base directory for this skill: {skill_dir}
+# Your tools run from the project root, so prefix every relative path in this skill with the base directory.
+# For example, `scripts/foo.sh` becomes `{skill_dir}/scripts/foo.sh`.
+
+# {skill.content}
+# """
+                user_content += f"""Your tools run from the project root, so prefix any relative path in the following instructions with {skill_dir}.
 
 {skill.content}
+
 """
             else:
                 args_idx = i
@@ -158,9 +202,9 @@ For example, `scripts/foo.sh` becomes `{skill_dir}/scripts/foo.sh`.
 
     return user_content
 
-
 tool_call_functions = {
     'read_file': read_file,
     'write_file': write_file,
     'bash': bash,
+    'LSP': LSP,
 }

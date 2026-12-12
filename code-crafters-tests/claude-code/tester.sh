@@ -38,15 +38,36 @@ cd ext-$EXT
 chmod +x $SCRPT
 $SCRPT
 
+if [ $EXT = 'lsp' ]; then
+    ./LSP-setup.sh
+    ./LSP-exercise.sh
+    cd lsp_transport
+    go build -o /tmp/lsp-transport
+    cd ../lsp_exercise
+    LSP_EXT=true
+else
+    cd $SCRIPT_DIR/$STAGE_DIR
+fi
+
+
 echo ======================================================================
 echo "Running tests..."
-cd $SCRIPT_DIR/$STAGE_DIR
+
 pwd
 find .
-# $CHLNGE_DIR/your_program.sh -p "Use README.md to determine the chemical expiry period in months. Number only."
-$CHLNGE_DIR/your_program.sh -p "$PROMPT"
 
-# echo 
+if [ $EXT = 'lsp' ]; then
+    /tmp/lsp-transport .lsp.json -- \
+        "$CHLNGE_DIR/your_program.sh" -p "$PROMPT"
+else
+    cd $SCRIPT_DIR/$STAGE_DIR
+    pwd
+    find .
+    # $CHLNGE_DIR/your_program.sh -p "Use README.md to determine the chemical expiry period in months. Number only."
+    $CHLNGE_DIR/your_program.sh -p "$PROMPT"
+fi
+
+echo ======================================================================
 # echo "cleaning..."
 # cd $SCRIPT_DIR
 # rm -rf $STAGE_DIR/
