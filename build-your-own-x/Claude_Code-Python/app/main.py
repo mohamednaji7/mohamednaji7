@@ -152,7 +152,7 @@ def main():
     logger.debug(f'user_content: {user_content}')
 
     # LSP client
-    lsp_client = LSPClient.from_environment()
+    lsp_client = LSPClient.from_environment(logger=logger)
     tool_call_functions['LSP'] = lsp_client.agent_call
 
 
