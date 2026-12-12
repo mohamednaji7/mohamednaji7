@@ -45,7 +45,8 @@ def agent_loop(agent_type, client, messages, agent_tools, lsp_client=None):
             'tool_calls': tool_calls
         })
         if not tool_calls:
-            logger.debug(f"{agent_type} response: {message.content}")
+            if agent_type != 'Agent': 
+                logger.debug(f"{agent_type} response: {message.content}")
             return message.content
         
         else:
@@ -68,11 +69,6 @@ def agent_loop(agent_type, client, messages, agent_tools, lsp_client=None):
                         result = agent_loop('Sub-agent', client, sub_messages, agent_tools)        
                     else:
                         result = content
-
-                elif tool_name == 'LSP' and lsp_client:
-                    result = tool_call_functions[tool_name](lsp_client, **fn_args)
-
-
                 elif tool_name in agent_tools:
                     if tool_name not in tool_call_functions:
                         raise NotImplemented("Tool not Implemented")
@@ -157,6 +153,7 @@ def main():
 
     # LSP client
     lsp_client = LSPClient.from_environment()
+    tool_call_functions['LSP'] = lsp_client.agent_call
 
 
     # # AI agent 
@@ -200,7 +197,8 @@ def main():
 
 
     response = agent_loop("Agent", client, messages, agent_tools, lsp_client)
-    logger.debug('\n' + '-'*10)
+
+    logger.debug('Agent response: ' + '-'*40)
     print(response)
     logger.debug("end of agent loop!")
                 
