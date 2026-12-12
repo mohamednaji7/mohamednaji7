@@ -3,7 +3,7 @@
 # Usage: ./tester.sh stage7-vh1
 set -e
 
-set -a; source .env; set +a
+set -a; source ../.env; set +a
 
 STG_DIR="$(basename "$0" .sh)"
 echo "STG_DIR: $STG_DIR"

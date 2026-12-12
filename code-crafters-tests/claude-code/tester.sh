@@ -7,31 +7,40 @@ set -a; source .env; set +a
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-STAGE="$1"
 
-PROMPT=$(cat ./$STAGE.sh | grep '^# PROMPT =' | cut -d '=' -f2- | sed 's/^ //')
+EXT="$1"
+STAGE="$2"
+
+SCRPT=$SCRIPT_DIR/ext-$EXT/$STAGE.sh
+STAGE_DIR=ext-$EXT/$STAGE
+
+PROMPT=$(cat $SCRPT | grep '^# PROMPT =' | cut -d '=' -f2- | sed 's/^ //')
 if [ -z "$PROMPT" ] || [ -z "$STAGE" ]; then
-    echo "Usage: $0 -p \"<prompt>\" <stage>" >&2
+    echo "Usage: $0 -p \"<extension>\" <stage>" >&2
     exit 1
 fi
 
+echo "EXT: $EXT"
 echo "STAGE: $STAGE"
+echo "STAGE_DIR: $STAGE_DIR"
 echo "SCRIPT_DIR: $SCRIPT_DIR"
+echo "SCRPT: $SCRPT"
 echo "CHLNGE_DIR: $CHLNGE_DIR"
 echo "PROMPT: $PROMPT"
 
 echo ======================================================================
 echo "Prepare test space..."
 
-mkdir -p $STAGE
-rm -rf $STAGE/*
+mkdir -p $STAGE_DIR
+rm -rf $STAGE_DIR/*
 
-chmod +x ./$STAGE.sh
-./$STAGE.sh
+cd ext-$EXT
+chmod +x $SCRPT
+$SCRPT
 
 echo ======================================================================
 echo "Running tests..."
-cd $STAGE
+cd $SCRIPT_DIR/$STAGE_DIR
 pwd
 find .
 # $CHLNGE_DIR/your_program.sh -p "Use README.md to determine the chemical expiry period in months. Number only."
@@ -40,5 +49,5 @@ $CHLNGE_DIR/your_program.sh -p "$PROMPT"
 # echo 
 # echo "cleaning..."
 # cd $SCRIPT_DIR
-# rm -rf $STAGE/
+# rm -rf $STAGE_DIR/
 

@@ -3,7 +3,7 @@
 # Usage: ./tester.sh
 set -e
 
-set -a; source .env; set +a
+set -a; source ../.env; set +a
 
 STG_DIR="$(basename "$0" .sh)"
 echo "STG_DIR: $STG_DIR"
@@ -20,7 +20,6 @@ MONTHS="$(rand 7 60)"
 
 mkdir -p $STG_DIR/app
 cat > $STG_DIR/README.md <<EOF
-<!-- fixture: claude-code -->
 # Lab Inventory Tracker
 
 Tracks chemical stock across lab storage rooms.
