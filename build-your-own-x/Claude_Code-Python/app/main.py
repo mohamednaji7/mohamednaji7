@@ -151,8 +151,7 @@ def main():
     logger.debug(f'prompt: {prompt}')
     logger.debug(f'user_content: {user_content}')
 
-    if os.getenv('LSP_EXT') != 'false': # default to true
-        lsp_client = LSPClient()
+    lsp_client = LSPClient.from_environment()
 
     response = agent_loop("Agent", client, messages, agent_tools)
     print(response)

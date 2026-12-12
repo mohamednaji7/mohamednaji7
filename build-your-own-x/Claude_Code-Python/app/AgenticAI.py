@@ -117,10 +117,7 @@ TOOLS = [
             }
         }
     },
-
-]
-if os.getenv('LSP_EXT') != 'false': # default to true
-    TOOLS.append({
+    {
         "type": "function",
         "function": {
             "name": "LSP",
@@ -150,7 +147,8 @@ if os.getenv('LSP_EXT') != 'false': # default to true
                 "required": ["operation", "filePath", "line", "character"]
             }
         }
-    })
+    }
+]
 
 
 def skills_disclosure(prompt, agent_skills):
