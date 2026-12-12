@@ -153,8 +153,10 @@ def main():
 
     # LSP client
     lsp_client = LSPClient.from_environment(logger=logger)
-    tool_call_functions['LSP'] = lsp_client.agent_call
-
+    if lsp_client:
+        tool_call_functions['LSP'] = lsp_client.agent_call
+    else:
+        agent_tools.pop('LSP', None)
 
     # # AI agent 
     # file = Path("checkout.py")
