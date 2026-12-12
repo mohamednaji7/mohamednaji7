@@ -22,7 +22,7 @@ MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
 
     
-def agent_loop(agent_type, client, messages, agent_tools):
+def agent_loop(agent_type, client, messages, agent_tools, lsp_client=None):
     logger.debug(f"{agent_type} tools: {list(agent_tools.keys())}")
     logger.debug(f"{agent_type} starting: " +  "-"* 40)
 
@@ -68,6 +68,10 @@ def agent_loop(agent_type, client, messages, agent_tools):
                         result = agent_loop('Sub-agent', client, sub_messages, agent_tools)        
                     else:
                         result = content
+
+                elif tool_name == 'LSP' and lsp_client:
+                    result = tool_call_functions[tool_name](lsp_client, **fn_args)
+
 
                 elif tool_name in agent_tools:
                     if tool_name not in tool_call_functions:
@@ -151,9 +155,52 @@ def main():
     logger.debug(f'prompt: {prompt}')
     logger.debug(f'user_content: {user_content}')
 
+    # LSP client
     lsp_client = LSPClient.from_environment()
 
-    response = agent_loop("Agent", client, messages, agent_tools)
+
+    # # AI agent 
+    # file = Path("checkout.py")
+
+    # # Dev tool
+
+    # URI = f'file://{proj_path}/{file}'
+
+    # print("URI:", URI)
+
+    # # LSP notify
+    # method = "textDocument/didOpen"
+    # params = {
+    #     "textDocument": {
+    #         "uri": URI,
+    #         "languageId": lsp_client.extension_to_language[file.suffix],
+    #         "version": 1,
+    #         "text": file.read_text()
+    #     }
+    # }
+    # lsp_client.notify(method, params)
+    
+    # # LSP req
+    # method = "textDocument/definition"
+    # params = {
+    #     "textDocument": { "uri": URI},
+    #     "position": { 'line': 4, 'character': 11 }
+    # }
+    # resp = lsp_client.request(method, params)
+    # print(resp)
+
+    # # Agent handles
+    # lsp_tool_resp = (
+    #     f"Defined in {Path.from_uri(resp[0]['uri']).relative_to(proj_path)}:"
+    #     f"{resp[0]['range']['start']['line']+1}:"
+    #     f"{resp[0]['range']['start']['character']+1}"
+    #     ""
+    # )
+    # print("lsp_tool_resp:", lsp_tool_resp)
+
+
+    response = agent_loop("Agent", client, messages, agent_tools, lsp_client)
+    logger.debug('\n' + '-'*10)
     print(response)
     logger.debug("end of agent loop!")
                 

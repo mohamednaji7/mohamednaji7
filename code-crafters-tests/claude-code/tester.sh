@@ -44,7 +44,6 @@ if [ $EXT = 'lsp' ]; then
     cd lsp_transport
     go build -o /tmp/lsp-transport
     cd ../lsp_exercise
-    LSP_EXT=true
 else
     cd $SCRIPT_DIR/$STAGE_DIR
 fi

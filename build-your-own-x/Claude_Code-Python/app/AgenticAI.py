@@ -40,8 +40,32 @@ def skills_content_population(content, skill_args=None):
 
 
 
-def LSP(operation, filePath, line, character):
-    return "goToDefinition is not implemented yet"
+
+def LSP(lsp_client, operation, filePath, line, character):
+    proj_path = os.getcwd()
+
+    URI = f'file://{proj_path}/{filePath}'
+
+    if operation == "goToDefinition":
+        method = "textDocument/definition"
+        params = {
+            "textDocument": { "uri": URI},
+            "position": { 'line': line-1, 'character': character-1 }
+        }
+
+        resp = lsp_client.request(method, params)
+
+        # Agent handles
+        lsp_tool_resp = (
+            f"Defined in {Path.from_uri(resp[0]['uri']).relative_to(proj_path)}:"
+            f"{resp[0]['range']['start']['line']+1}:"
+            f"{resp[0]['range']['start']['character']+1}"
+            ""
+        )
+
+        return lsp_tool_resp
+
+    return f"{operation} is not implemented yet"
 
 
 
