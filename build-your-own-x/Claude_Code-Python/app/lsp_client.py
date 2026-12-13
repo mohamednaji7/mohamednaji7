@@ -57,7 +57,7 @@ class LSPClient:
             params = {
                 "textDocument": { "uri": uri},
                 "position": { 'line': line, 'character': character},
-                'context': {"includeDeclaration": 'true'},
+                'context': {"includeDeclaration": True},
             }
         return (method, params)
     
