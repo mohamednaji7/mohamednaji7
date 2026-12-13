@@ -91,13 +91,16 @@ class LSPClient:
     
     def agent_call(self, operation, filePath, line, character):
         
+        imp_ops = ["goToDefinition",  'findReferences']
+        if operation not in imp_ops:
+            return f"{operation} is not implemented yet"
+
         cwd = os.getcwd()
         file = Path(cwd, filePath)          # absolute paths pass through unchanged
         uri = file.absolute().as_uri()      # percent-encodes special characters
         
         method, params = self._operation_payload(operation, uri, line-1, character-1)
 
-        imp_ops = ["goToDefinition",  'findReferences']
 
         if method and params:
             if uri not in self.did_open_uri:
@@ -107,33 +110,33 @@ class LSPClient:
 
             resp = self.request(method, params)
             
-            # Agent handles
-            if not resp:
-                return "No definiftion found"
             
             self.logger.debug(f"resp: {resp}")
-
+        
+        # Agent handles
         output = ""
         if operation == 'goToDefinition':
-            loc = resp[0] if os.getenv('LOCAL_TEST')=='true' else resp
-
-            rel, line_pos = self._loc_parsing(loc)
-            output = f"Defined in {rel}:{line_pos}"
-        elif operation == 'findReferences':
-            rel_lines = {}
-            for loc in resp:
-                rel, line_pos = self._loc_parsing(loc)
-                rel_lines.setdefault(rel, set()).add(line_pos)
-            num_ref = 0
-            for rel, lines in rel_lines.items():
-                output += f"\n{rel}:\n"
-                for line in lines:
-                    num_ref += 1
-                    output += f"  Line {line}\n"
-            if num_ref:
-                output = f"Found {num_ref} references across {len(rel_lines)} files:\n{output}"
+            if not resp:
+                output = "No definiftion found"
             else:
+                loc = resp[0] if os.getenv('LOCAL_TEST')=='true' else resp
+
+                rel, line_pos = self._loc_parsing(loc)
+                output = f"Defined in {rel}:{line_pos}"
+        elif operation == 'findReferences':
+            if not resp:
                 output = "No references found."
-        else:
-            return f"{operation} is not implemented yet"
+            else: 
+                rel_lines = {}
+                for loc in resp:
+                    rel, line_pos = self._loc_parsing(loc)
+                    rel_lines.setdefault(rel, set()).add(line_pos)
+                num_ref = 0
+                for rel, lines in rel_lines.items():
+                    output += f"\n{rel}:\n"
+                    for line in lines:
+                        num_ref += 1
+                        output += f"  Line {line}\n"
+                output = f"Found {num_ref} references across {len(rel_lines)} files:\n{output}"
+
         return output
