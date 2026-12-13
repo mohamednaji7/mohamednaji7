@@ -1,6 +1,6 @@
 #!/bin/bash
-# Creates local fixtures for the Claude Code challenge - stage (iy3).
-# Usage: ./tester.sh stage-iy3
+# Creates local fixtures for the Claude Code challenge - stage iy3
+# Usage: ./tester.sh lsp 2
 set -e
  
 set -a; source ../.env; set +a
