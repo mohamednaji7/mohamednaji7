@@ -72,12 +72,9 @@ def agent_loop(agent_type, client, messages, agent_tools, lsp_client=None):
                 elif tool_name in agent_tools:
                     if tool_name not in tool_call_functions:
                         raise NotImplemented("Tool not Implemented")
-                    # print()                        
-                    try: 
-                        result = tool_call_functions[tool_name](**fn_args)
-                    except Exception as e:
-                        result = str(e)
-                    logger.debug("function call result: ")
+
+                    logger.debug("function call...")
+                    result = tool_call_functions[tool_name](**fn_args)
 
                 else:
                     raise RuntimeError("Unknown tool")
@@ -157,45 +154,6 @@ def main():
         tool_call_functions['LSP'] = lsp_client.agent_call
     else:
         agent_tools.pop('LSP', None)
-
-    # # AI agent 
-    # file = Path("checkout.py")
-
-    # # Dev tool
-
-    # URI = f'file://{proj_path}/{file}'
-
-    # print("URI:", URI)
-
-    # # LSP notify
-    # method = "textDocument/didOpen"
-    # params = {
-    #     "textDocument": {
-    #         "uri": URI,
-    #         "languageId": lsp_client.extension_to_language[file.suffix],
-    #         "version": 1,
-    #         "text": file.read_text()
-    #     }
-    # }
-    # lsp_client.notify(method, params)
-    
-    # # LSP req
-    # method = "textDocument/definition"
-    # params = {
-    #     "textDocument": { "uri": URI},
-    #     "position": { 'line': 4, 'character': 11 }
-    # }
-    # resp = lsp_client.request(method, params)
-    # print(resp)
-
-    # # Agent handles
-    # lsp_tool_resp = (
-    #     f"Defined in {Path.from_uri(resp[0]['uri']).relative_to(proj_path)}:"
-    #     f"{resp[0]['range']['start']['line']+1}:"
-    #     f"{resp[0]['range']['start']['character']+1}"
-    #     ""
-    # )
-    # print("lsp_tool_resp:", lsp_tool_resp)
 
 
     response = agent_loop("Agent", client, messages, agent_tools, lsp_client)

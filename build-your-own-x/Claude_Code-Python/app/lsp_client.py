@@ -43,37 +43,67 @@ class LSPClient:
 
     def notifications(self, after=0, timeout_ms=0):
         return self.call("notifications", {"after": after, "timeoutMs": timeout_ms})
+    
+    def _operation_payload(self, operation, uri, line, character):
+        method, params = None, None        
+        if operation == "goToDefinition":
+            method = "textDocument/definition"
+            params = {
+                "textDocument": { "uri": uri},
+                "position": { 'line': line, 'character': character }
+            }
+        elif operation == "findReferences":
+            method = "textDocument/references"
+            params = {
+                "textDocument": { "uri": uri},
+                "position": { 'line': line, 'character': character},
+                'context': {"includeDeclaration": 'true'},
+            }
+        return (method, params)
+    
+    def _notify_payload(self, uri):
+        file = unquote(urlparse(uri).path)
+        file = Path(file)
+        method = "textDocument/didOpen"
+        params = {
+            "textDocument": {
+                "uri": uri,
+                "languageId": self.extension_to_language[file.suffix],
+                "version": 1,
+                "text": file.read_text()
+            }
+        }
+        return (method, params)
 
+    def _loc_parsing(self, loc):
+        # Location uses uri/range, LocationLink uses targetUri/targetSelectionRange
+        # target_uri = loc.get("uri") or loc.get("targetUri")
+        # rng = loc.get("range") or loc.get("targetSelectionRange") 
+        uri = loc["uri"]
+        rng = loc["range"] 
+        cwd = os.getcwd()
+
+        target = unquote(urlparse(uri).path)
+        rel = os.path.relpath(target, cwd)
+        start = rng["start"]
+        return (rel, f"{start['line'] + 1}:{start['character'] + 1}")
+
+    
     def agent_call(self, operation, filePath, line, character):
         
         cwd = os.getcwd()
         file = Path(cwd, filePath)          # absolute paths pass through unchanged
         uri = file.absolute().as_uri()      # percent-encodes special characters
-
-
-
-        if operation == "goToDefinition":
-            if uri not in self.did_open_uri:
-                method = "textDocument/didOpen"
-                params = {
-                    "textDocument": {
-                        "uri": uri,
-                        "languageId": self.extension_to_language[file.suffix],
-                        "version": 1,
-                        "text": file.read_text()
-                    }
-                }
-                
-                self.notify(method, params)
-                self.did_open_uri[uri] = True   # only after notify succeeded
-
-                # raise RuntimeError(f"resolve-and-read-implementation: the language server stopped because open {filePath} before querying it")
         
-            method = "textDocument/definition"
-            params = {
-                "textDocument": { "uri": uri},
-                "position": { 'line': line-1, 'character': character-1 }
-            }
+        method, params = self._operation_payload(operation, uri, line-1, character-1)
+
+        imp_ops = ["goToDefinition",  'findReferences']
+
+        if method and params:
+            if uri not in self.did_open_uri:
+                payload = self._notify_payload(uri)
+                self.notify( payload[0], payload[1] )
+                self.did_open_uri[uri] = True   # only after notify succeeded
 
             resp = self.request(method, params)
             
@@ -82,16 +112,28 @@ class LSPClient:
                 return "No definiftion found"
             
             self.logger.debug(f"resp: {resp}")
-            loc = resp[0] if isinstance(resp, list) else resp
 
-            # Location uses uri/range, LocationLink uses targetUri/targetSelectionRange
-            target_uri = loc.get("uri") or loc.get("targetUri")
-            rng = loc.get("range") or loc.get("targetSelectionRange")    
+        output = ""
+        if operation == 'goToDefinition':
+            loc = resp[0] if os.getenv('LOCAL_TEST')=='true' else resp
 
-            target = unquote(urlparse(target_uri).path)
-            rel = os.path.relpath(target, cwd)
-            start = rng["start"]
-            return f"Defined in {rel}:{start['line'] + 1}:{start['character'] + 1}"
-
-
-        return f"{operation} is not implemented yet"
+            rel, line_pos = self._loc_parsing(loc)
+            output = f"Defined in {rel}:{line_pos}"
+        elif operation == 'findReferences':
+            rel_lines = {}
+            for loc in resp:
+                rel, line_pos = self._loc_parsing(loc)
+                rel_lines.setdefault(rel, set()).add(line_pos)
+            num_ref = 0
+            for rel, lines in rel_lines.items():
+                output += f"\n{rel}:\n"
+                for line in lines:
+                    num_ref += 1
+                    output += f"  Line {line}\n"
+            if num_ref:
+                output = f"Found {num_ref} references across {len(rel_lines)} files:\n{output}"
+            else:
+                output = "No references found."
+        else:
+            return f"{operation} is not implemented yet"
+        return output

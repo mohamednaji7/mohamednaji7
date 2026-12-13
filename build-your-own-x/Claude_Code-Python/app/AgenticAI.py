@@ -116,13 +116,13 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "LSP",
-            "description": "Returns the file, line, and character where a symbol is defined.",
+            "description": "Returns the file, line, and character where a symbol is defined or referenced.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "operation": {
                     "type": "string",
-                    "enum": ["goToDefinition"]
+                    "enum": ["goToDefinition", "findReferences"]
                     },
                     "filePath": {
                     "type": "string",
