@@ -75,6 +75,8 @@ def agent_loop(agent_type, client, messages, agent_tools, lsp_client=None):
 
                     logger.debug("function call...")
                     result = tool_call_functions[tool_name](**fn_args)
+                    if tool_name == "Write":
+                        lsp_client.sync_write(**fn_args)
 
                 else:
                     raise RuntimeError("Unknown tool")
@@ -146,7 +148,8 @@ def main():
 
     logger.debug(f'system_msg: {system_msg}')
     logger.debug(f'prompt: {prompt}')
-    logger.debug(f'user_content: {user_content}')
+    if agent_skills:
+        logger.debug(f'user_content: {user_content}')
 
     # LSP client
     lsp_client = LSPClient.from_environment(logger=logger)

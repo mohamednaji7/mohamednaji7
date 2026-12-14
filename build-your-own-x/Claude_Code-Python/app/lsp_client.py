@@ -59,9 +59,18 @@ class LSPClient:
                 "position": { 'line': line, 'character': character},
                 'context': {"includeDeclaration": True},
             }
-        return (method, params)
+        else:
+            return None
+        return {'method': method, 'params': params}
     
-    def _notify_payload(self, uri):
+    def send_did_open(self, uri):
+        """
+        Before a file's first lookup, the language server needs its contents in a textDocument/didOpen notification.
+        The server remembers the document for the connection; 
+        a second didOpen for the same URI is rejected.
+        """
+        if uri in self.did_open_uri:
+            return 
         file = unquote(urlparse(uri).path)
         file = Path(file)
         method = "textDocument/didOpen"
@@ -73,7 +82,10 @@ class LSPClient:
                 "text": file.read_text()
             }
         }
-        return (method, params)
+    
+        self.notify( method, params)
+        self.did_open_uri[uri] = 1   
+
 
     def _loc_parsing(self, loc):
         # Location uses uri/range, LocationLink uses targetUri/targetSelectionRange
@@ -99,16 +111,13 @@ class LSPClient:
         file = Path(cwd, filePath)          # absolute paths pass through unchanged
         uri = file.absolute().as_uri()      # percent-encodes special characters
         
-        method, params = self._operation_payload(operation, uri, line-1, character-1)
+        payload = self._operation_payload(operation, uri, line-1, character-1)
 
 
-        if method and params:
-            if uri not in self.did_open_uri:
-                payload = self._notify_payload(uri)
-                self.notify( payload[0], payload[1] )
-                self.did_open_uri[uri] = True   # only after notify succeeded
+        if payload:
+            self.send_did_open(uri)
 
-            resp = self.request(method, params)
+            resp = self.request(**payload)
             
             
             self.logger.debug(f"resp: {resp}")
@@ -140,3 +149,25 @@ class LSPClient:
                 output = f"Found {num_ref} references across {len(rel_lines)} files:\n{output}"
 
         return output
+    
+    def sync_write(self, file_path, content):
+
+        cwd = os.getcwd()
+        file = Path(cwd, file_path)
+        uri = file.absolute().as_uri() 
+
+        self.send_did_open(uri)
+    
+
+        method = "textDocument/didChange",
+        params = {
+            'textDocument': {'uri': uri, 'version': self.did_open_uri[uri]+1},
+            'contentChanges': [{'text': content}]
+        }
+        payload = {'method': method, 'params': params}
+    
+        self.notify( **payload )
+        self.did_open_uri[uri] += 1
+
+
+        

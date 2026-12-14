@@ -44,7 +44,7 @@ TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "read_file",
+            "name": "Read",
             'description': 'Read and return the content of a file',
             'parameters': {
                 'type': 'object',
@@ -61,7 +61,7 @@ TOOLS = [
     {
         "type": "function",
         "function": {
-            "name": "write_file",
+            "name": "Write",
             "description": "Write content to a file",
             "parameters": {
             "type": "object",
@@ -82,7 +82,7 @@ TOOLS = [
     {
         'type': 'function',
         'function': {
-            'name': 'bash',
+            'name': 'Bash',
             'description': 'Execute a shell command',
             'parameters': {
                 'type': 'object',
@@ -196,7 +196,7 @@ def skills_disclosure(prompt, agent_skills):
     return user_content
 
 tool_call_functions = {
-    'read_file': read_file,
-    'write_file': write_file,
-    'bash': bash,
+    'Read': read_file,
+    'Write': write_file,
+    'Bash': bash,
 }

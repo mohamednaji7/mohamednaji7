@@ -1,5 +1,5 @@
 #!/bin/bash
-# Creates local fixtures for the Claude Code challenge - stage 4.
+# Runs local test based on local fixtures for the Claude Code challenge.
 # Usage: ./tester.sh
 set -e
 
