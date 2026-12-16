@@ -75,7 +75,7 @@ def agent_loop(agent_type, client, messages, agent_tools, lsp_client=None):
 
                     logger.debug("function call...")
                     result = tool_call_functions[tool_name](**fn_args)
-                    if tool_name == "Write":
+                    if tool_name == "Write" and lsp_client:
                         lsp_client.sync_write(**fn_args)
 
                 else:
