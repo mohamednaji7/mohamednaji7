@@ -159,7 +159,7 @@ class LSPClient:
         self.send_did_open(uri)
     
 
-        method = "textDocument/didChange",
+        method = "textDocument/didChange"
         params = {
             'textDocument': {'uri': uri, 'version': self.did_open_uri[uri]+1},
             'contentChanges': [{'text': content}]
